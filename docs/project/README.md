@@ -64,6 +64,7 @@ Current version: see `MelonInfo` in `WombatGD/WombatGDMod.cs` (0.5.4 at migratio
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.6.1 | 2026-11-30 | Multiplayer: joining players were kicked ~10 s after spawning since the 2026-11-30 game update. The network hook passed only the game's message types 1 and 2 to the game and dropped the new room-code message (3); it now passes everything except other mods' tags. |
 | 0.6.0 | 2026-11-17 | Menu is a tab in the settings hub (F5); F7 only opens it when the hub isn't installed. Save happens when leaving the tab. |
 | 0.5.5 | 2026-11-17 | Analyzer/format cleanups; `Profile` wire format moved to `Core/` + 21 tests. No behaviour change intended. Released without an in-game run (user decision); **needs an in-game smoke test** (load, MP sync). |
 | 0.5.4 | 2026-11-11 | Antenna moved to the windscreen pillar (collider probe). |
