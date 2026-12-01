@@ -204,15 +204,16 @@ namespace WombatGD
         [sysinterop::System.Runtime.InteropServices.UnmanagedCallersOnly]
         private static void Detour(IntPtr self, IntPtr runner, int player, RawKey* key, RawSpan* data, IntPtr method)
         {
-            // Chaining convention (no mod depends on another): handle our own key; if
-            // the next handler is another mod's, pass everything else on; if it is the
-            // game's own, pass on only the game's keys (1, 2). The game throws on any
-            // other key, and an exception crossing a native callback like this one
-            // kills the process instantly.
+            // Chaining convention shared by independent mods (no mod depends on another):
+            // handle our own key; pass every other key on, except other mods' tags when
+            // the next handler is the game's own (the game throws on a key it doesn't
+            // know, and an exception crossing this native callback kills the process).
+            // Never allow-list the game's keys: the 2026-11-30 update added key 3
+            // (ClientRoomCodeMessage); dropping it got every joining player kicked.
             if (key == null) return;
             if (key->A != KeyMagic)
             {
-                if (_chained || key->A == 1 || key->A == 2)
+                if (_chained || !IsModTag(key->A))
                     _next(self, runner, player, key, data, method);
                 return;
             }
@@ -227,6 +228,20 @@ namespace WombatGD
                 lock (Inbox) { if (Inbox.Count < 64) Inbox.Enqueue((player, bytes)); }
             }
             catch (Exception ex) { WombatGDMod.Log.Warning("Bad profile packet: " + ex.Message); }
+        }
+
+        /// <summary>
+        /// A mod's key: four printable ASCII characters ("TIRE", "FUEL"…). The game's own keys
+        /// are small numbers (its ReliableDataMessageType: 1, 2, 3…).
+        /// </summary>
+        private static bool IsModTag(int a)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                int c = (a >> (i * 8)) & 0xFF;
+                if (c < 0x20 || c > 0x7E) return false;
+            }
+            return true;
         }
 
         private static void ProcessInbox(NetworkRunner run)
